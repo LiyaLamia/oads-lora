@@ -1,0 +1,9 @@
+torch
+transformers>=4.56
+peft>=0.17
+datasets
+accelerate
+bitsandbytes
+scikit-learn
+pandas
+openpyxl
