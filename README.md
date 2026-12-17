@@ -33,7 +33,7 @@ The data is available from the authors on request. Each CSV file has four column
 
 Each model is loaded with a linear classification head on the last token. The pretrained weights are frozen, and LoRA adapters (rank 16, alpha 32, dropout 0.05) are trained on all attention and MLP projections together with the head. The input is the preceding, target, and trailing sentences, truncated to 384 tokens.
 
-We train for 4 epochs with a learning rate of 1e-4 and an effective batch size of 16 (batch size 8 with 2 accumulation steps, or 4 with 4 for Qwen3-32B). All models are trained in 16-bit precision. We hold out 10% of the training set for validation and keep the epoch with the best validation macro-F1. Each model is trained with three seeds and evaluated on the same test set.
+We train with a learning rate of 1e-4 and an effective batch size of 16 (batch size 8 with 2 accumulation steps, or 4 with 4 for Qwen3-32B), in 16-bit precision. We hold out 10% of the training set for validation, evaluate after every epoch, and keep the epoch with the best validation macro-F1. Training runs for up to 20 epochs and stops early when validation macro-F1 has not improved for 4 consecutive epochs. Each model is trained with three seeds and evaluated on the same test set.
 
 ## Results
 
@@ -41,23 +41,25 @@ Accuracy and macro-F1 on the test set (230 URLs), as mean and standard deviation
 
 | Model | Accuracy (%) | Macro-F1 (%) |
 |---|---|---|
-| Mistral-7B-v0.3 | 78.84 ± 1.65 | 78.71 ± 1.19 |
-| Qwen3-14B | 78.41 ± 3.90 | 78.57 ± 3.61 |
-| Qwen3-4B | 77.54 ± 3.75 | 77.39 ± 4.33 |
-| Qwen3-32B | 71.88 ± 0.66 | 72.86 ± 0.65 |
+| Mistral-7B-v0.3 | 82.17 ± 1.90 | 82.61 ± 1.71 |
+| Qwen3-4B | 81.88 ± 1.40 | 81.99 ± 1.44 |
+| Qwen3-14B | 81.30 ± 2.30 | 81.00 ± 2.24 |
+| Qwen3-32B | 77.83 ± 3.86 | 78.44 ± 3.62 |
 
-Mean F1 (%) per class over the three seeds.
+Mistral-7B-v0.3 and Qwen3-4B give the highest macro-F1, and the gap between them is smaller than the variation across seeds. Model size does not predict accuracy here: the 4B model matches the 14B and 32B models, and Qwen3-32B is the weakest of the four. With 924 training examples, scaling the model past a few billion parameters brings no benefit on this task.
 
-| Class | Mistral-7B | Qwen3-4B | Qwen3-14B | Qwen3-32B |
-|---|---|---|---|---|
-| author-provided-dataset | 77.18 | 79.22 | 79.18 | 70.92 |
-| author-provided-software | 76.24 | 79.00 | 79.86 | 76.76 |
-| third-party-dataset | 83.43 | 80.71 | 79.33 | 65.65 |
-| third-party-software | 78.45 | 73.35 | 74.65 | 70.44 |
-| project | 81.38 | 80.19 | 82.11 | 86.99 |
-| general-url | 75.59 | 71.86 | 76.32 | 66.37 |
+We also measured the effect of the training budget. An earlier set of runs capped training at 4 epochs, which is 208 optimizer steps at an effective batch size of 16. Raising the cap to 20 epochs with early stopping improved every model.
 
-Mistral-7B and Qwen3-14B reach the highest macro-F1. The difference between them (0.14 points) is smaller than the variation across seeds, and Mistral-7B varies less across seeds. Qwen3-32B is about 6 points below the other models. Results for each run are in `results/test_results.csv` and `results/per_class.csv`.
+| Model | 4 epochs | Up to 20 epochs | Difference |
+|---|---|---|---|
+| Mistral-7B-v0.3 | 78.71 ± 1.19 | 82.61 ± 1.71 | +3.90 |
+| Qwen3-4B | 77.39 ± 4.33 | 81.99 ± 1.44 | +4.60 |
+| Qwen3-14B | 78.57 ± 3.61 | 81.00 ± 2.24 | +2.43 |
+| Qwen3-32B | 72.86 ± 0.65 | 78.44 ± 3.62 | +5.58 |
+
+Qwen3-32B gained the most, which indicates that the 4-epoch budget had left the larger model undertrained rather than that it was unsuited to the task. Seed-to-seed variation also fell for Qwen3-4B and Qwen3-14B under the longer schedule.
+
+Results for every run are in `results/test_results.csv` and `results/per_class.csv`.
 
 ## Usage
 
@@ -77,7 +79,8 @@ python train_lora_oads.py \
     --text_cols preceding target trailing \
     --model Qwen/Qwen3-4B \
     --max_len 384 \
-    --epochs 4 \
+    --epochs 20 \
+    --patience 4 \
     --seed 42 \
     --out runs/qwen3-4b
 ```

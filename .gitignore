@@ -6,7 +6,7 @@
 !results/*.csv
 
 # training outputs (checkpoints and adapters are large)
-runs/
+/runs/
 logs/
 
 # python

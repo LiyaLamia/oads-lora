@@ -1,0 +1,37 @@
+{
+  "data": null,
+  "train_file": "OADS_Train.csv",
+  "test_file": "OADS_Test.csv",
+  "label_col": "label",
+  "text_cols": [
+    "preceding",
+    "target",
+    "trailing"
+  ],
+  "model": "mistralai/Mistral-7B-v0.3",
+  "out": "runs/mistral-7b-e20-s2",
+  "qlora": false,
+  "folds": 5,
+  "val_frac": 0.1,
+  "epochs": 20,
+  "lr": 0.0001,
+  "batch": 8,
+  "grad_accum": 2,
+  "max_len": 384,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "class_weights": false,
+  "patience": 4,
+  "seed": 2,
+  "only_fold": null,
+  "labels": [
+    "author-provided-dataset",
+    "author-provided-software",
+    "general-url",
+    "project",
+    "third-party-dataset",
+    "third-party-software"
+  ],
+  "precision": "bf16"
+}
